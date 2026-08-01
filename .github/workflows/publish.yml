@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Replace with GitHub name
-      changelog: '**Full Changelog**: https://github.com/thomasglasser/NeoForge-Template/compare/'
+      changelog: '**Full Changelog**: https://github.com/joshie-app/Villager-Bartering/compare/'
     permissions:
       contents: write
     strategy:
@@ -45,7 +45,7 @@ jobs:
         continue-on-error: false
         with:
           # Replace with mod name
-          name: NeoForge Template
+          name: Villager Bartering
           path: build/libs
 
       - name: Checking and setting the environment

@@ -6,10 +6,28 @@ out
 .idea
 !.idea/scopes
 
+# eclipse / vscode
+bin
+.classpath
+.project
+.settings
+.vscode
+
 # gradle
 build
 .gradle
 
-# other
+# minecraft runs (worlds, logs, crash reports, configs)
 runs
+run
+logs
+crash-reports
+*.log
+
+# os
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# other
 .cache
