@@ -1,5 +1,6 @@
 package dev.joshieman.villagerbartering.barter;
 
+import dev.joshieman.villagerbartering.VBConfig;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -13,7 +14,7 @@ public final class BarterSampler {
     public record Pick(LootPoolEntry entry, int authoredWeight, int totalAuthoredWeight, int entryCount) {}
 
     @Nullable
-    public static Pick pick(LootTable table, LootContext context) {
+    public static Pick pick(LootTable table, LootContext context, int villagerLevel) {
         List<LootPoolEntry> entries = new ArrayList<>();
         for (LootPool pool : table.pools) {
             for (LootPoolEntryContainer container : pool.entries) {
@@ -35,15 +36,31 @@ public final class BarterSampler {
             return null;
         }
 
-        int roll = context.getRandom().nextInt(totalWeight);
+        double exponent = exponentFor(villagerLevel);
+        double[] adjusted = new double[count];
+        double totalAdjusted = 0.0D;
+        for (int i = 0; i < count; i++) {
+            adjusted[i] = weights[i] > 0 ? Math.pow(weights[i], exponent) : 0.0D;
+            totalAdjusted += adjusted[i];
+        }
+
+        double roll = context.getRandom().nextDouble() * totalAdjusted;
         int chosen = count - 1;
         for (int i = 0; i < count; i++) {
-            roll -= weights[i];
-            if (roll < 0) {
+            roll -= adjusted[i];
+            if (roll < 0.0D) {
                 chosen = i;
                 break;
             }
         }
         return new Pick(entries.get(chosen), Math.max(1, weights[chosen]), totalWeight, count);
+    }
+
+    private static double exponentFor(int villagerLevel) {
+        if (VBConfig.SAMPLING_MODE.get() == VBConfig.SamplingMode.FLAT) {
+            return 1.0D;
+        }
+        double skew = VBConfig.SKEW_STRENGTH.get();
+        return 1.0D / (1.0D + skew * Math.max(0, villagerLevel - 1));
     }
 }
