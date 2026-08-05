@@ -12,8 +12,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.behavior.BehaviorUtils;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
@@ -61,6 +64,11 @@ public final class BarterHandler {
             return;
         }
 
+        VBAttachments.BarterState state = mob.getData(VBAttachments.BARTER_STATE);
+        if (state.inspectUntil != 0) {
+            event.setCancellationResult(InteractionResult.CONSUME);
+            return;
+        }
         PoolResolver.Gate gate = PoolResolver.gate(mob, serverLevel);
         if (gate == PoolResolver.Gate.REFUSE) {
             event.setCancellationResult(InteractionResult.CONSUME);
@@ -71,10 +79,13 @@ public final class BarterHandler {
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
+        int cost = VBConfig.BARTER_COST.get();
         int bank = mob.getData(VBAttachments.EMERALD_BANK) + 1;
         mob.setData(VBAttachments.EMERALD_BANK, bank);
-        pickupFeedback(serverLevel, mob, bank, VBConfig.BARTER_COST.get());
-        payOut(serverLevel, mob, gate, player);
+        pickupFeedback(serverLevel, mob, bank, cost);
+        if (bank >= cost) {
+            beginInspect(serverLevel, mob, state, player);
+        }
         event.setCancellationResult(InteractionResult.SUCCESS);
     }
 
@@ -85,22 +96,34 @@ public final class BarterHandler {
         if (!mob.isAlive() || !mob.getType().is(VBTags.BARTERERS)) {
             return;
         }
+
+        VBAttachments.BarterState state = mob.getData(VBAttachments.BARTER_STATE);
+        if (state.inspectUntil != 0) {
+            tickInspect(serverLevel, mob, state);
+            return;
+        }
+
         if ((mob.tickCount + mob.getId()) % SCAN_INTERVAL_TICKS != 0) {
             return;
         }
         PoolResolver.Gate gate = PoolResolver.gate(mob, serverLevel);
         if (gate != PoolResolver.Gate.REFUSE) {
-            scanForEmeralds(serverLevel, mob, gate);
+            scanForEmeralds(serverLevel, mob, state, gate);
         }
     }
 
-    private static void scanForEmeralds(ServerLevel level, Mob mob, PoolResolver.Gate gate) {
+    private static void scanForEmeralds(ServerLevel level, Mob mob, VBAttachments.BarterState state, PoolResolver.Gate gate) {
         int cost = VBConfig.BARTER_COST.get();
+        int bank = mob.getData(VBAttachments.EMERALD_BANK);
+        if (bank >= cost) {
+            beginInspect(level, mob, state, null);
+            return;
+        }
+
         List<ItemEntity> nearby = level.getEntitiesOfClass(ItemEntity.class,
                 mob.getBoundingBox().inflate(SCAN_RANGE_HORIZONTAL, SCAN_RANGE_VERTICAL, SCAN_RANGE_HORIZONTAL),
                 item -> item.isAlive() && !item.hasPickUpDelay() && item.getItem().is(Items.EMERALD));
         for (ItemEntity itemEntity : nearby) {
-            int bank = mob.getData(VBAttachments.EMERALD_BANK);
             int count = itemEntity.getItem().getCount();
             int skim = Math.min(count, cost - bank);
             if (skim <= 0) {
@@ -119,21 +142,63 @@ public final class BarterHandler {
             bank += skim;
             mob.setData(VBAttachments.EMERALD_BANK, bank);
             pickupFeedback(level, mob, bank, cost);
-            Player payer = itemEntity.getOwner() instanceof Player owner ? owner : null;
-            payOut(level, mob, gate, payer);
+            if (bank >= cost) {
+                Player payer = itemEntity.getOwner() instanceof Player owner ? owner : null;
+                beginInspect(level, mob, state, payer);
+                return;
+            }
         }
     }
 
-    private static void payOut(ServerLevel level, Mob mob, PoolResolver.Gate gate, @Nullable Player payer) {
+    private static void beginInspect(ServerLevel level, Mob mob, VBAttachments.BarterState state, @Nullable Player payer) {
+        state.payer = payer != null ? payer.getUUID() : null;
+        int cooldown = VBConfig.BARTER_COOLDOWN_TICKS.get();
+        if (cooldown <= 0) {
+            state.inspectUntil = level.getGameTime();
+            finishBarter(level, mob, state);
+            return;
+        }
+        state.inspectUntil = level.getGameTime() + cooldown;
+        state.display = new ItemStack(Items.EMERALD, Math.min(VBConfig.BARTER_COST.get(), 64));
+        mob.getNavigation().stop();
+        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.VILLAGER_TRADE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+    }
+
+    private static void tickInspect(ServerLevel level, Mob mob, VBAttachments.BarterState state) {
+        if (!mob.isAggressive() && !mob.isUsingItem()) {
+            mob.setItemSlot(EquipmentSlot.MAINHAND, state.display);
+            mob.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+            eraseMemory(mob, MemoryModuleType.WALK_TARGET);
+            eraseMemory(mob, MemoryModuleType.LOOK_TARGET);
+            Vec3 forward = Vec3.directionFromRotation(0.0F, mob.getYRot());
+            mob.getLookControl().setLookAt(mob.getX() + forward.x * 0.5D, mob.getEyeY() - 1.2D, mob.getZ() + forward.z * 0.5D);
+        }
+        if (level.getGameTime() >= state.inspectUntil) {
+            finishBarter(level, mob, state);
+        }
+    }
+
+    private static void finishBarter(ServerLevel level, Mob mob, VBAttachments.BarterState state) {
         int cost = VBConfig.BARTER_COST.get();
         int bank = mob.getData(VBAttachments.EMERALD_BANK);
-        while (bank >= cost) {
-            bank -= cost;
-            mob.setData(VBAttachments.EMERALD_BANK, bank);
-            if (gate == PoolResolver.Gate.BARTER) {
-                barterOnce(level, mob, payer);
-            }
+        mob.setData(VBAttachments.EMERALD_BANK, Math.max(0, bank - cost));
+
+        Player payer = state.payer != null ? level.getPlayerByUUID(state.payer) : null;
+        state.inspectUntil = 0;
+        state.payer = null;
+        state.display = ItemStack.EMPTY;
+        if (!mob.isAggressive()) {
+            mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }
+
+        PoolResolver.Gate gate = PoolResolver.gate(mob, level);
+        if (gate == PoolResolver.Gate.NITWIT_SINK) {
+            return;
+        }
+        if (gate != PoolResolver.Gate.BARTER) {
+            return;
+        }
+        barterOnce(level, mob, payer);
     }
 
     private static void barterOnce(ServerLevel level, Mob mob, @Nullable Player payer) {
@@ -174,6 +239,12 @@ public final class BarterHandler {
 
     private static int villagerLevel(Mob mob) {
         return mob instanceof VillagerDataHolder holder ? holder.getVillagerData().getLevel() : 1;
+    }
+
+    private static void eraseMemory(Mob mob, MemoryModuleType<?> type) {
+        if (mob.getBrain().checkMemory(type, MemoryStatus.REGISTERED)) {
+            mob.getBrain().eraseMemory(type);
+        }
     }
 
     private static void awardXp(ServerLevel level, Villager villager, BarterSampler.Pick pick) {

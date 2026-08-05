@@ -10,6 +10,7 @@ public class VBConfig {
 
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue BARTER_COST;
+    public static final ModConfigSpec.IntValue BARTER_COOLDOWN_TICKS;
     public static final ModConfigSpec.EnumValue<SamplingMode> SAMPLING_MODE;
     public static final ModConfigSpec.DoubleValue SKEW_STRENGTH;
 
@@ -21,6 +22,10 @@ public class VBConfig {
                 .comment("Flat emerald cost per barter drop. Every pool entry costs the same;",
                         "item quality is gated by leveling/skew and luck, never by per-item price.")
                 .defineInRange("barter_cost", 8, 1, 1024);
+        BARTER_COOLDOWN_TICKS = builder
+                .comment("Ticks the barterer spends inspecting the emeralds (looking down, holding them out)",
+                        "after the threshold is met, before the drop appears. 0 = instant. No pickup during it.")
+                .defineInRange("barter_cooldown_ticks", 60, 0, 1200);
         SAMPLING_MODE = builder
                 .comment("FLAT: sample by authored weights, level is ignored.",
                         "SKEW: villager level lifts rare (low-weight) entries; see skew_strength.")
