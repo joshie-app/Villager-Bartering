@@ -21,5 +21,6 @@ public class VBAttachments {
         @Nullable
         public UUID payer;
         public ItemStack display = ItemStack.EMPTY;
+        public long nextShowcaseSwap;
     }
 }

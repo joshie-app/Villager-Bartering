@@ -41,6 +41,8 @@ public final class BarterHandler {
     private static final double SCAN_RANGE_HORIZONTAL = 1.25D;
     private static final double SCAN_RANGE_VERTICAL = 1.0D;
     private static final int XP_MAX_PER_BARTER = 20;
+    private static final double SHOWCASE_RANGE_SQR = 5.0D * 5.0D;
+    private static final int SHOWCASE_SWAP_TICKS = 40;
 
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getTarget() instanceof Mob mob) || !mob.getType().is(VBTags.BARTERERS)) {
@@ -103,13 +105,15 @@ public final class BarterHandler {
             return;
         }
 
-        if ((mob.tickCount + mob.getId()) % SCAN_INTERVAL_TICKS != 0) {
-            return;
-        }
-        PoolResolver.Gate gate = PoolResolver.gate(mob, serverLevel);
-        if (gate != PoolResolver.Gate.REFUSE) {
+        boolean scanTick = (mob.tickCount + mob.getId()) % SCAN_INTERVAL_TICKS == 0;
+        PoolResolver.Gate gate = scanTick ? PoolResolver.gate(mob, serverLevel) : null;
+        if (scanTick && gate != PoolResolver.Gate.REFUSE) {
             scanForEmeralds(serverLevel, mob, state, gate);
+            if (state.inspectUntil != 0) {
+                return;
+            }
         }
+        tickShowcase(serverLevel, mob, state, gate, scanTick);
     }
 
     private static void scanForEmeralds(ServerLevel level, Mob mob, VBAttachments.BarterState state, PoolResolver.Gate gate) {
@@ -228,6 +232,66 @@ public final class BarterHandler {
                 awardXp(level, villager, pick);
             }
         }
+    }
+
+    private static void tickShowcase(ServerLevel level, Mob mob, VBAttachments.BarterState state, @Nullable PoolResolver.Gate gate, boolean scanTick) {
+        if (mob.isAggressive() || mob.isUsingItem()) {
+            return;
+        }
+        if (scanTick) {
+            if (gate == PoolResolver.Gate.BARTER && findEmeraldWatcher(level, mob) != null) {
+                long now = level.getGameTime();
+                if (state.display.isEmpty() || now >= state.nextShowcaseSwap) {
+                    state.display = sampleShowcaseStack(level, mob);
+                    state.nextShowcaseSwap = now + SHOWCASE_SWAP_TICKS;
+                }
+            } else {
+                state.display = ItemStack.EMPTY;
+            }
+        }
+        if (!state.display.isEmpty()) {
+            mob.setItemSlot(EquipmentSlot.MAINHAND, state.display);
+            mob.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        } else if (!mob.getMainHandItem().isEmpty()) {
+            mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        }
+    }
+
+    @Nullable
+    private static Player findEmeraldWatcher(ServerLevel level, Mob mob) {
+        Player watcher = null;
+        double best = SHOWCASE_RANGE_SQR;
+        for (Player player : level.players()) {
+            if (player.isSpectator() || !player.isHolding(Items.EMERALD)) {
+                continue;
+            }
+            double distance = player.distanceToSqr(mob);
+            if (distance < best) {
+                best = distance;
+                watcher = player;
+            }
+        }
+        return watcher;
+    }
+
+    private static ItemStack sampleShowcaseStack(ServerLevel level, Mob mob) {
+        LootTable table = PoolResolver.resolveTable(mob, level);
+        if (table == null) {
+            return ItemStack.EMPTY;
+        }
+        LootContext context = lootContext(level, mob);
+        BarterSampler.Pick pick = BarterSampler.pick(table, context, villagerLevel(mob));
+        if (pick == null) {
+            return ItemStack.EMPTY;
+        }
+        List<ItemStack> stacks = new ArrayList<>();
+        pick.entry().createItemStack(stacks::add, context);
+        for (ItemStack stack : stacks) {
+            if (!stack.isEmpty()) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     private static LootContext lootContext(ServerLevel level, Mob mob) {
