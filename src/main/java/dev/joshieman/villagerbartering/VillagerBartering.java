@@ -1,9 +1,11 @@
 package dev.joshieman.villagerbartering;
 
 import dev.joshieman.villagerbartering.barter.BarterHandler;
+import dev.joshieman.villagerbartering.compat.ThiefCompat;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
@@ -23,6 +25,10 @@ public class VillagerBartering {
 
         NeoForge.EVENT_BUS.addListener(BarterHandler::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(BarterHandler::onEntityTick);
+
+        if (ModList.get().isLoaded("thief")) {
+            ThiefCompat.init();
+        }
     }
 
     public static ResourceLocation modLoc(String path) {

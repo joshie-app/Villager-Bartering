@@ -103,7 +103,11 @@ configurations {
 }
 
 dependencies {
+	// Thief! (mortuusars) — soft dependency; version id Zhr0tVOO = thief-neoforge-1.21.1-1.2.4
+	compileOnly "maven.modrinth:thief:Zhr0tVOO"
+
 	// Runtime
+	localRuntime "maven.modrinth:thief:Zhr0tVOO"
 	localRuntime "maven.modrinth:jade:${jade_version}+neoforge"
 	localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 }

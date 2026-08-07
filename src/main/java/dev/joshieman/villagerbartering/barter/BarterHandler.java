@@ -202,6 +202,11 @@ public final class BarterHandler {
         if (gate != PoolResolver.Gate.BARTER) {
             return;
         }
+        if (payer != null && !ThiefHook.canBarter(mob, payer)) {
+            level.sendParticles(ParticleTypes.ANGRY_VILLAGER, mob.getX(), mob.getEyeY(), mob.getZ(), 6, 0.3D, 0.3D, 0.3D, 0.02D);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return;
+        }
         barterOnce(level, mob, payer);
     }
 
