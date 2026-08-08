@@ -1,18 +1,40 @@
-# NeoForge Template
+# Villager Bartering
 
-This project provides a Gradle project template that can compile mods for NeoForge. This project does not require any third party libraries or dependencies.
+Villager trading is replaced with piglin-style bartering, optional Thief! integration. Items depend
+on the villager's profession and are rarer at higher levels.
 
-## Getting Started
+## Description
 
-### IntelliJ IDEA
-This guide will show how to import the NeoForge Template into IntelliJ IDEA. The setup process is roughly equivalent to setting up the MDK.
+- Entities in the `villagerbartering:barterers` tag no longer trade. Right-click one with emeralds
+  (or throw them) and it will throw an item back once it has been given `barter_cost` emeralds
+- **SKEW** (default): the higher a villager's level, the more likely it is to give rare items
+- **FLAT**: all villagers have the same chances
 
-1. Clone or download this repository to your computer.
-2. Configure the project by editing the `gradle.properties` file.
-3. Configure the `build.yml` and `publish.yml` files with the proper name and link.
-4. Configure the mod id in the `build.gradle` file in the mods block.
-5. Open the template's root folder as a new project in IDEA. This is the folder that contains this README file and the gradlew executable.
-6. If your default JVM/JDK is not Java 21 you will encounter an error when opening the project. This error is fixed by going to `File > Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JVM` and changing the value to a valid Java 21 JVM. You will also need to set the Project SDK to Java 21. This can be done by going to `File > Project Structure > Project SDK`. Once both have been set, open the Gradle tab in IDEA and click the refresh button to reload the project.
-7. Configure the packages and classes in the `src` folder to match your mod.
-8. Open your Run/Debug Configurations. Under the Application category there should now be options to run NeoForge projects. Select one of the client options and try to run it.
-9. Assuming you were able to run the game in step 7 your workspace should now be set up.
+
+## Thief! integration
+
+With [Thief!](https://modrinth.com/mod/thief) (mortuusars) installed, a villager that would refuse to
+trade with the player will take their emeralds and give nothing in return.
+
+## Config
+
+`villagerbartering-common.toml`:
+
+| Option                  | Default | Meaning                          |
+|-------------------------|---------|----------------------------------|
+| `barter_cost`           | 8       | Emeralds needed for one barter   |
+| `barter_cooldown_ticks` | 60      | Wait before the item is thrown   |
+| `sampling_mode`         | `SKEW`  | `SKEW` or `FLAT`                 |
+| `skew_strength`         | 0.5     | How much level matters in `SKEW` |
+
+## Data
+
+- **Entity tag** `villagerbartering:barterers` defines which entities barter. By default, it
+  contains `villager` and `wandering_trader`.
+- **Profession pools:** `data/villagerbartering/loot_table/bartering/profession/<namespace>/<profession>.json`
+  This is a regular loot table with `"type": "minecraft:barter"`. A modded profession only needs to
+  have a table at its path in order to work.
+- **Entity pools:** `data/villagerbartering/loot_table/bartering/entity/<namespace>/<entity_type>.json`
+  The same thing, but for entities that have no profession (e.g. wandering traders). It is also used
+  if a profession has no table.
+ 
