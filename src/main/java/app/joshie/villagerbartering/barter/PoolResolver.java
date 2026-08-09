@@ -1,6 +1,6 @@
-package dev.joshieman.villagerbartering.barter;
+package app.joshie.villagerbartering.barter;
 
-import dev.joshieman.villagerbartering.VillagerBartering;
+import app.joshie.villagerbartering.VillagerBartering;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;

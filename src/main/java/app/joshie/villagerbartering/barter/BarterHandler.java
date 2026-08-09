@@ -1,8 +1,8 @@
-package dev.joshieman.villagerbartering.barter;
+package app.joshie.villagerbartering.barter;
 
-import dev.joshieman.villagerbartering.VBAttachments;
-import dev.joshieman.villagerbartering.VBConfig;
-import dev.joshieman.villagerbartering.VBTags;
+import app.joshie.villagerbartering.VBAttachments;
+import app.joshie.villagerbartering.VBConfig;
+import app.joshie.villagerbartering.VBTags;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

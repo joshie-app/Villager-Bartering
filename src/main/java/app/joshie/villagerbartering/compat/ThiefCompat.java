@@ -1,6 +1,6 @@
-package dev.joshieman.villagerbartering.compat;
+package app.joshie.villagerbartering.compat;
 
-import dev.joshieman.villagerbartering.barter.ThiefHook;
+import app.joshie.villagerbartering.barter.ThiefHook;
 import io.github.mortuusars.thief.world.Reputation;
 import net.minecraft.world.entity.npc.Villager;
 

@@ -1,4 +1,4 @@
-package dev.joshieman.villagerbartering;
+package app.joshie.villagerbartering;
 
 import com.mojang.serialization.Codec;
 import java.util.UUID;

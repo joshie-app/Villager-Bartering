@@ -1,4 +1,4 @@
-package dev.joshieman.villagerbartering.barter;
+package app.joshie.villagerbartering.barter;
 
 import java.util.function.BiPredicate;
 import net.minecraft.world.entity.Mob;

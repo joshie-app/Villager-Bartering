@@ -1,7 +1,7 @@
-package dev.joshieman.villagerbartering;
+package app.joshie.villagerbartering;
 
-import dev.joshieman.villagerbartering.barter.BarterHandler;
-import dev.joshieman.villagerbartering.compat.ThiefCompat;
+import app.joshie.villagerbartering.barter.BarterHandler;
+import app.joshie.villagerbartering.compat.ThiefCompat;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;

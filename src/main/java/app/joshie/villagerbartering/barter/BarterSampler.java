@@ -1,6 +1,6 @@
-package dev.joshieman.villagerbartering.barter;
+package app.joshie.villagerbartering.barter;
 
-import dev.joshieman.villagerbartering.VBConfig;
+import app.joshie.villagerbartering.VBConfig;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.level.storage.loot.LootContext;

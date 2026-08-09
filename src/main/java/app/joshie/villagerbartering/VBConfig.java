@@ -1,4 +1,4 @@
-package dev.joshieman.villagerbartering;
+package app.joshie.villagerbartering;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
