@@ -43,6 +43,7 @@ public final class BarterHandler {
     private static final int XP_MAX_PER_BARTER = 20;
     private static final double SHOWCASE_RANGE_SQR = 5.0D * 5.0D;
     private static final int SHOWCASE_SWAP_TICKS = 40;
+    private static final int GLANCE_TICKS = 12;
 
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getTarget() instanceof Mob mob) || !mob.getType().is(VBTags.BARTERERS)) {
@@ -84,7 +85,7 @@ public final class BarterHandler {
         int cost = VBConfig.BARTER_COST.get();
         int bank = mob.getData(VBAttachments.EMERALD_BANK) + 1;
         mob.setData(VBAttachments.EMERALD_BANK, bank);
-        pickupFeedback(serverLevel, mob, bank, cost);
+        pickupFeedback(serverLevel, mob, state, bank, cost);
         if (bank >= cost) {
             beginInspect(serverLevel, mob, state, player);
         }
@@ -112,6 +113,10 @@ public final class BarterHandler {
             if (state.inspectUntil != 0) {
                 return;
             }
+        }
+        if (state.glanceUntil > serverLevel.getGameTime()) {
+            tickGlance(mob);
+            return;
         }
         tickShowcase(serverLevel, mob, state, gate, scanTick);
     }
@@ -145,7 +150,7 @@ public final class BarterHandler {
 
             bank += skim;
             mob.setData(VBAttachments.EMERALD_BANK, bank);
-            pickupFeedback(level, mob, bank, cost);
+            pickupFeedback(level, mob, state, bank, cost);
             if (bank >= cost) {
                 Player payer = itemEntity.getOwner() instanceof Player owner ? owner : null;
                 beginInspect(level, mob, state, payer);
@@ -174,12 +179,30 @@ public final class BarterHandler {
             mob.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
             eraseMemory(mob, MemoryModuleType.WALK_TARGET);
             eraseMemory(mob, MemoryModuleType.LOOK_TARGET);
-            Vec3 forward = Vec3.directionFromRotation(0.0F, mob.getYRot());
-            mob.getLookControl().setLookAt(mob.getX() + forward.x * 0.5D, mob.getEyeY() - 1.2D, mob.getZ() + forward.z * 0.5D);
+            lookDown(mob);
         }
         if (level.getGameTime() >= state.inspectUntil) {
             finishBarter(level, mob, state);
         }
+    }
+
+    private static void tickGlance(Mob mob) {
+        if (mob.isAggressive() || mob.isUsingItem()) {
+            return;
+        }
+        int bank = mob.getData(VBAttachments.EMERALD_BANK);
+        if (bank <= 0) {
+            return;
+        }
+        mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.EMERALD, Math.min(bank, 64)));
+        mob.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        eraseMemory(mob, MemoryModuleType.LOOK_TARGET);
+        lookDown(mob);
+    }
+
+    private static void lookDown(Mob mob) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, mob.getYRot());
+        mob.getLookControl().setLookAt(mob.getX() + forward.x * 0.5D, mob.getEyeY() - 1.2D, mob.getZ() + forward.z * 0.5D);
     }
 
     private static void finishBarter(ServerLevel level, Mob mob, VBAttachments.BarterState state) {
@@ -189,6 +212,7 @@ public final class BarterHandler {
 
         Player payer = state.payer != null ? level.getPlayerByUUID(state.payer) : null;
         state.inspectUntil = 0;
+        state.glanceUntil = 0;
         state.payer = null;
         state.display = ItemStack.EMPTY;
         if (!mob.isAggressive()) {
@@ -331,7 +355,10 @@ public final class BarterHandler {
         }
     }
 
-    private static void pickupFeedback(ServerLevel level, Mob mob, int banked, int cost) {
+    private static void pickupFeedback(ServerLevel level, Mob mob, VBAttachments.BarterState state, int banked, int cost) {
+        if (banked < cost) {
+            state.glanceUntil = level.getGameTime() + GLANCE_TICKS;
+        }
         float progress = Math.min(1.0F, banked / (float) cost);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mob.getX(), mob.getEyeY(), mob.getZ(), 2 + (int) (4 * progress), 0.3D, 0.3D, 0.3D, 0.02D);
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.4F, 0.6F + 0.8F * progress);
